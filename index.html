@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tactical Objectives Navigator – Group 5 Capstone Winter 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:   #1a2e5a;
+    --navy2:  #223370;
+    --orange: #f5a623;
+    --orange2:#e8920a;
+    --white:  #ffffff;
+    --bg:     #eef1f7;
+    --text:   #1a2e5a;
+    --muted:  #6b7a99;
+    --card:   #ffffff;
+    --border: #dde3f0;
+
+    /* Category colors */
+    --mk: #1a2e5a;
+    --op: #1e3d6b;
+    --hr: #24518a;
+    --te: #2a65a8;
+    --fi: #f5a623;
+  }
+
+  body {
+    font-family: 'Nunito Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* ── DECORATIVE BACKGROUND ─────────────────────────────── */
+  .bg-deco {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  /* Wavy lines texture (top-left) */
+  .bg-deco::before {
+    content: '';
+    position: absolute;
+    top: -40px; left: -40px;
+    width: 340px; height: 260px;
+    background: radial-gradient(ellipse 60% 50% at 30% 40%, rgba(26,46,90,0.06) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  /* Navy right bar */
+  .side-bar {
+    position: fixed;
+    top: 0; right: 0;
+    width: 18px; height: 100vh;
+    background: var(--navy);
+    z-index: 1;
+  }
+
+  /* Dot grid top-left */
+  .dots-tl {
+    position: fixed;
+    top: 12px; left: 60px;
+    display: grid;
+    grid-template-columns: repeat(5, 7px);
+    gap: 5px;
+    z-index: 1;
+  }
+  .dots-tl span {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--navy);
+    opacity: 0.35;
+  }
+
+  /* Dot grid top-right */
+  .dots-tr {
+    position: fixed;
+    top: 12px; right: 36px;
+    display: grid;
+    grid-template-columns: repeat(5, 7px);
+    gap: 5px;
+    z-index: 1;
+  }
+  .dots-tr span {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--navy);
+    opacity: 0.35;
+  }
+
+  /* Large circles bottom-right */
+  .circle-br-orange {
+    position: fixed;
+    bottom: 60px; right: 80px;
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: var(--orange);
+    z-index: 1;
+  }
+  .circle-br-navy {
+    position: fixed;
+    bottom: 40px; right: 110px;
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    border: 14px solid var(--navy);
+    background: transparent;
+    z-index: 2;
+  }
+  .circle-tr-orange {
+    position: fixed;
+    top: 18px; right: 50px;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--orange);
+    opacity: 0.9;
+    z-index: 1;
+  }
+  .circle-tr-navy-ring {
+    position: fixed;
+    top: 8px; right: 80px;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 13px solid var(--navy2);
+    background: transparent;
+    z-index: 1;
+  }
+
+  /* Orange accent bars bottom-left */
+  .bars-bl {
+    position: fixed;
+    bottom: 56px; left: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 1;
+  }
+  .bars-bl span {
+    height: 4px;
+    background: var(--orange);
+    border-radius: 2px;
+  }
+  .bars-bl span:nth-child(1) { width: 40px; }
+  .bars-bl span:nth-child(2) { width: 56px; }
+  .bars-bl span:nth-child(3) { width: 32px; }
+
+  /* Dot grid bottom-right area */
+  .dots-br {
+    position: fixed;
+    bottom: 90px; right: 170px;
+    display: grid;
+    grid-template-columns: repeat(5, 7px);
+    gap: 5px;
+    z-index: 1;
+  }
+  .dots-br span {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--navy);
+    opacity: 0.3;
+  }
+
+  /* ── HEADER ────────────────────────────────────────────── */
+  .page {
+    position: relative;
+    z-index: 10;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 40px 80px;
+  }
+
+  header {
+    padding: 28px 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 28px; height: 28px;
+    flex-shrink: 0;
+  }
+
+  .brand-label {
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    letter-spacing: 0.01em;
+  }
+
+  .page-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(26px, 3.5vw, 38px);
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  /* ── LEGEND ────────────────────────────────────────────── */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+    align-items: center;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  /* ── GRID ──────────────────────────────────────────────── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  /* ── COLUMN ────────────────────────────────────────────── */
+  .col-header {
+    border-radius: 10px 10px 0 0;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 8px;
+  }
+  .col-header .col-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.18);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .col-header .col-icon svg {
+    width: 15px; height: 15px;
+    fill: white;
+  }
+  .col-header .col-name {
+    font-family: 'Nunito', sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .col-header .col-count {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.65);
+  }
+
+  .col-mk .col-header { background: var(--mk); }
+  .col-op .col-header { background: var(--op); }
+  .col-hr .col-header { background: var(--hr); }
+  .col-te .col-header { background: var(--te); }
+  .col-fi .col-header { background: var(--fi); }
+
+  /* ── CARD ──────────────────────────────────────────────── */
+  .cards { display: flex; flex-direction: column; gap: 9px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    padding: 11px 12px 10px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    animation: fadeUp 0.4s ease both;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(26,46,90,0.13);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Stagger animation delays */
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.12s; }
+  .card:nth-child(3) { animation-delay: 0.19s; }
+  .card:nth-child(4) { animation-delay: 0.26s; }
+
+  /* Left accent stripe */
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    border-radius: 10px 0 0 10px;
+  }
+  .col-mk .card::before { background: var(--mk); }
+  .col-op .card::before { background: var(--op); }
+  .col-hr .card::before { background: var(--hr); }
+  .col-te .card::before { background: var(--te); }
+  .col-fi .card::before { background: var(--fi); }
+
+  .card-ref {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 5px;
+    padding-left: 8px;
+  }
+  .col-mk .card-ref { color: var(--mk); }
+  .col-op .card-ref { color: var(--op); }
+  .col-hr .card-ref { color: var(--hr); }
+  .col-te .card-ref { color: var(--te); }
+  .col-fi .card-ref { color: #b8780a; }
+
+  .card-body {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #2d3b5e;
+    padding-left: 8px;
+    margin-bottom: 9px;
+  }
+
+  .card-footer {
+    padding-left: 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border-radius: 20px;
+    padding: 2px 8px;
+    text-transform: uppercase;
+  }
+  .pill-navy  { background: rgba(26,46,90,0.08); color: var(--navy2); }
+  .pill-early { background: var(--orange); color: white; }
+
+  .pill svg { width: 9px; height: 9px; }
+
+  /* ── FOOTER ────────────────────────────────────────────── */
+  .footer {
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .footer-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .footer-stat .num {
+    font-family: 'Nunito', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--navy);
+  }
+  .footer-stat .lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .footer-divider {
+    width: 1.5px; height: 28px;
+    background: var(--border);
+  }
+  .footer-note {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .footer-note strong { color: var(--orange2); }
+</style>
+</head>
+<body>
+
+<!-- Decorative background elements matching template -->
+<div class="bg-deco"></div>
+<div class="side-bar"></div>
+
+<!-- Dot grids -->
+<div class="dots-tl">
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+</div>
+<div class="dots-tr">
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+</div>
+<div class="dots-br">
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+  <span></span><span></span><span></span><span></span><span></span>
+</div>
+
+<!-- Circles -->
+<div class="circle-tr-orange"></div>
+<div class="circle-tr-navy-ring"></div>
+<div class="circle-br-orange"></div>
+<div class="circle-br-navy"></div>
+
+<!-- Orange accent bars -->
+<div class="bars-bl">
+  <span></span><span></span><span></span>
+</div>
+
+<!-- ── PAGE CONTENT ───────────────────────────── -->
+<div class="page">
+  <header>
+    <!-- Shutter icon matching template -->
+    <svg class="brand-icon" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="14" cy="14" r="13" stroke="#1a2e5a" stroke-width="2"/>
+      <path d="M14 4 L24 21 H4 Z" fill="#1a2e5a" opacity="0.15"/>
+      <circle cx="14" cy="14" r="5" fill="#1a2e5a"/>
+    </svg>
+    <span class="brand-label">Group 5 Capstone Winter 2026</span>
+  </header>
+
+  <h1 class="page-title">Tactical Objectives Navigator</h1>
+  <p class="page-subtitle">SMART Targets &nbsp;·&nbsp; 2026 – 2028 &nbsp;·&nbsp; 15 Objectives Across 5 Strategic Pillars</p>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--navy)"></span> Active Target</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--orange)"></span> Priority 2026</div>
+    <div class="legend-item" style="margin-left:auto; color: #aab;">Hover cards for details &nbsp;↗</div>
+  </div>
+
+  <!-- ── 5-COLUMN GRID ─────────────────────────── -->
+  <div class="grid">
+
+    <!-- ── MARKETING ──────────────────────────── -->
+    <div class="col col-mk">
+      <div class="col-header">
+        <div class="col-icon">
+          <svg viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+        </div>
+        <span class="col-name">Marketing</span>
+        <span class="col-count">4 TOs</span>
+      </div>
+      <div class="cards">
+
+        <div class="card">
+          <div class="card-ref">SO1 · TO1</div>
+          <div class="card-body">Design & launch professional website and LinkedIn profile; attend 3+ regional events/yr; generate 15+ qualified leads annually</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO3 · TO3</div>
+          <div class="card-body">Launch client retention program with post-project follow-up, satisfaction surveys & referral incentives; target 70%+ return rate</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO4 · TO2</div>
+          <div class="card-body">Build full go-to-market plan for garden cart: positioning, target segments, pricing strategy & 2+ confirmed distribution channels</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Mar 2027
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO5 · TO1</div>
+          <div class="card-body">Build prospect list of 10+ organizations; develop sector value propositions; convert minimum 6 into signed partnership agreements</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── OPERATIONS ──────────────────────────── -->
+    <div class="col col-op">
+      <div class="col-header">
+        <div class="col-icon">
+          <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        </div>
+        <span class="col-name">Operations</span>
+        <span class="col-count">3 TOs</span>
+      </div>
+      <div class="cards">
+
+        <div class="card">
+          <div class="card-ref">SO1 · TO2</div>
+          <div class="card-body">Develop standardized client onboarding package: intake forms, scope templates & step-by-step engagement process for consistent delivery</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO4 · TO1</div>
+          <div class="card-body">Complete garden cart prototype testing; finalize production-ready specification; confirm 2+ qualified manufacturers ahead of 2027 launch</div>
+          <div class="card-footer">
+            <span class="pill pill-early">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+              Jun 2026 · Priority
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO5 · TO2</div>
+          <div class="card-body">Create partnership management framework: referral tracking, mutual expectations templates & structured quarterly review cadence</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── HR ──────────────────────────────────── -->
+    <div class="col col-hr">
+      <div class="col-header">
+        <div class="col-icon">
+          <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        </div>
+        <span class="col-name">HR</span>
+        <span class="col-count">2 TOs</span>
+      </div>
+      <div class="cards">
+
+        <div class="card">
+          <div class="card-ref">SO1 · TO3</div>
+          <div class="card-body">Recruit or contract 2 qualified professionals in accessibility consulting and business development with defined roles and performance expectations</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2028
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO2 · TO3</div>
+          <div class="card-body">Define and document role descriptions, accountability structures & communication protocols to support independent team operations and smooth onboarding</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── TECHNOLOGY ──────────────────────────── -->
+    <div class="col col-te">
+      <div class="col-header">
+        <div class="col-icon">
+          <svg viewBox="0 0 24 24"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
+        </div>
+        <span class="col-name">Technology</span>
+        <span class="col-count">2 TOs</span>
+      </div>
+      <div class="cards">
+
+        <div class="card">
+          <div class="card-ref">SO2 · TO1</div>
+          <div class="card-body">Research, select & implement a project management platform and CRM; track all active projects in-system; reduce team admin time by 30%+</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO2 · TO2</div>
+          <div class="card-body">Integrate 3 tools covering PM, client communication & financial tracking; train all team members; stress-test across 2 months of live project volume</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2028
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── FINANCE ─────────────────────────────── -->
+    <div class="col col-fi">
+      <div class="col-header">
+        <div class="col-icon">
+          <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+        </div>
+        <span class="col-name">Finance</span>
+        <span class="col-count">4 TOs</span>
+      </div>
+      <div class="cards">
+
+        <div class="card">
+          <div class="card-ref">SO3 · TO1</div>
+          <div class="card-body">Set up financial management system: monthly cash flow reporting, 12-month rolling budget & defined break-even targets per service line</div>
+          <div class="card-footer">
+            <span class="pill pill-early">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+              Jun 2026 · Priority
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO3 · TO2</div>
+          <div class="card-body">Document formal pricing structure for all consulting services & garden cart; ensure full cost coverage; schedule mandatory annual pricing review</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO4 · TO3</div>
+          <div class="card-body">Complete unit economics analysis for garden cart: manufacturing, logistics, packaging & after-sales costs; confirm sustainable profit margin</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2026
+            </span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-ref">SO5 · TO3</div>
+          <div class="card-body">Negotiate agreements with 2+ suppliers for 10%+ below-market pricing to improve cart margins and build a resilient, predictable supply chain</div>
+          <div class="card-footer">
+            <span class="pill pill-navy">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>
+              Dec 2027
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- Footer stats -->
+  <div class="footer">
+    <div class="footer-stat">
+      <span class="num">15</span>
+      <span class="lbl">Tactical Objectives</span>
+    </div>
+    <div class="footer-divider"></div>
+    <div class="footer-stat">
+      <span class="num">5</span>
+      <span class="lbl">Strategic Pillars</span>
+    </div>
+    <div class="footer-divider"></div>
+    <div class="footer-stat">
+      <span class="num">5</span>
+      <span class="lbl">Functional Areas</span>
+    </div>
+    <div class="footer-divider"></div>
+    <div class="footer-stat">
+      <span class="num">2026–28</span>
+      <span class="lbl">Horizon</span>
+    </div>
+    <div class="footer-note">
+      <strong>Orange badges</strong> = Priority 2026 targets requiring immediate action
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+</body>
+</html>
